@@ -14,6 +14,7 @@ import {
 import { requireApiKey, requireApiKeyOrQuery } from './auth/mcp-auth';
 import { HealthRepository } from './db/repository';
 import { createHealthMcpServer } from './mcp/server';
+import { renderPrivacyPolicy, renderTermsOfService } from './pages/legal';
 import { syncHealthRange } from './sync/sync-service';
 import type { Env } from './types';
 import { timingSafeStringEqual } from './utils/crypto';
@@ -40,6 +41,10 @@ defaultApp.get('/', (c) => {
     authModes: ['MCP OAuth 2.1 (Claude.ai / Claude Mobile)', 'Bearer MCP_API_KEY (IDEs / CLI)'],
   });
 });
+
+// Legal pages linked from the Google OAuth consent screen (Branding)
+defaultApp.get('/privacy', (c) => c.html(renderPrivacyPolicy()));
+defaultApp.get('/terms', (c) => c.html(renderTermsOfService()));
 
 // 1. MCP OAuth consent screen (triggered when Claude Mobile / Claude.ai connects)
 defaultApp.get('/authorize', async (c) => {

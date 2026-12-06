@@ -11,6 +11,7 @@ export interface Env {
   ALLOWED_GOOGLE_EMAIL?: string;
   DEFAULT_TIMEZONE?: string;
   SLEEP_GOAL_MINUTES?: string;
+  GOOGLE_OAUTH_PUBLISHING_STATUS?: string; // 'testing' (default) | 'production'
 }
 
 export interface StoredGoogleTokens {

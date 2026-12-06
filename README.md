@@ -96,6 +96,8 @@ https://<your-worker>.<your-subdomain>.workers.dev/auth/google?key=<MCP_API_KEY>
 ```
 
 > **Note on Google OAuth Testing Mode:** Refresh tokens expire every 7 days in Testing mode. When that happens, `health_status` will notify you and you can renew in 1 click by visiting `/auth/google?key=<MCP_API_KEY>` (or reconnecting in Claude). Your historical data in D1 remains intact.
+>
+> **Avoiding the 7-day expiry (personal use):** fill **Branding** with the home page (`/`), privacy policy (`/privacy`) and terms (`/terms`) URLs served by the Worker, then click **Publish app** under **Audience**. Do not submit for verification. Google shows an "unverified app" warning when you authorize, and the 100-user cap applies. Set `GOOGLE_OAUTH_PUBLISHING_STATUS` to `"production"` in `wrangler.jsonc` and re-authorize once to get a refresh token without the 7-day limit.
 
 Trigger a 30-day initial backfill:
 

@@ -11,6 +11,13 @@ const OAUTH_FETCH_TIMEOUT_MS = 15_000;
 
 export const ALL_GOOGLE_OAUTH_SCOPES: string[] = ['openid', 'email', ...DEFAULT_READONLY_SCOPES];
 
+export type OAuthPublishingStatus = 'testing' | 'production';
+
+// Google OAuth app publishing status. Only "testing" limits refresh tokens to 7 days.
+export function getPublishingStatus(env: Env): OAuthPublishingStatus {
+  return env.GOOGLE_OAUTH_PUBLISHING_STATUS?.trim().toLowerCase() === 'production' ? 'production' : 'testing';
+}
+
 export function getPublicBaseUrl(env: Env): string {
   const base = env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, '');
   if (!base) {
@@ -196,9 +203,11 @@ export async function getValidAccessToken(env: Env): Promise<string> {
   const data = await parseJsonSafe<GoogleTokenResponse>(res, 'Google token refresh');
   if (!res.ok || !data.access_token) {
     if (data.error === 'invalid_grant') {
-      throw new Error(
-        `Google refresh_token expired (Testing mode tokens expire every 7 days). Re-authorize at: ${baseUrl}/auth/google`,
-      );
+      const reason =
+        getPublishingStatus(env) === 'testing'
+          ? 'expired (Testing mode tokens expire every 7 days)'
+          : 'expired or was revoked';
+      throw new Error(`Google refresh_token ${reason}. Re-authorize at: ${baseUrl}/auth/google`);
     }
     throw new Error(
       `Failed to refresh Google token: ${data.error ?? res.status} ${data.error_description ?? ''}`.trim(),
@@ -227,14 +236,29 @@ export function getTokenHealthInfo(env: Env, tokens: StoredGoogleTokens | null) 
     };
   }
 
+  const publishingStatus = getPublishingStatus(env);
+  const base = {
+    connected: true,
+    publishingStatus,
+    grantedAt: new Date(tokens.grantedAt).toISOString(),
+    accessTokenExpiresAt: new Date(tokens.expiresAt).toISOString(),
+  };
+
+  if (publishingStatus === 'production') {
+    return {
+      ...base,
+      needsReauthSoon: false,
+      scopes: tokens.scope.split(' '),
+      reauthUrl,
+    };
+  }
+
   const ageMs = Date.now() - tokens.grantedAt;
   const remainingTestingMs = Math.max(0, SEVEN_DAYS_MS - ageMs);
   const remainingTestingHours = Math.round((remainingTestingMs / (1000 * 60 * 60)) * 10) / 10;
 
   return {
-    connected: true,
-    grantedAt: new Date(tokens.grantedAt).toISOString(),
-    accessTokenExpiresAt: new Date(tokens.expiresAt).toISOString(),
+    ...base,
     estimatedTestingRefreshRemainingHours: remainingTestingHours,
     needsReauthSoon: remainingTestingHours < 24,
     scopes: tokens.scope.split(' '),

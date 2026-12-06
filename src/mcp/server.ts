@@ -85,7 +85,7 @@ export function createHealthMcpServer(env: Env): McpServer {
     'health_status',
     {
       description:
-        'Checks Google Health API v4 OAuth connection status (including 7-day Testing-mode refresh token warning), last sync run, and cached D1 date range.',
+        'Checks Google Health API v4 OAuth connection status (including the 7-day refresh token warning when the Google OAuth app is in Testing mode), last sync run, and cached D1 date range.',
       inputSchema: {},
     },
     withToolLogging('health_status', async () => {
